@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineTracker - Web Edition</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">NETFILMES</div>
+        <div class="controls">
+            <label class="file-label">
+                📂 Carregar JSON
+                <input type="file" id="jsonInput" accept=".json">
+            </label>
+            
+            <button class="btn-sec" onclick="openAddModal()">+ Adicionar</button>
+            <button class="btn-download" onclick="downloadJson()">💾 Salvar JSON</button>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('watchlist')">Minha Lista</button>
+        <button class="tab-btn" onclick="switchTab('series')">Séries (Assistindo)</button>
+        <button class="tab-btn" onclick="switchTab('animes')">Animes (Assistindo)</button>
+        <button class="tab-btn" onclick="switchTab('assistidos')">Histórico</button>
+    </div>
+
+    <div id="container-watchlist" class="container active">
+        <h3 style="color: #777;">Para Assistir</h3>
+        <div class="movie-grid" id="grid-watchlist"></div>
+    </div>
+
+    <div id="container-series" class="container">
+        <h3 style="color: #3498db;">Séries em Andamento</h3>
+        <div class="movie-grid" id="grid-series"></div>
+    </div>
+
+    <div id="container-animes" class="container">
+        <h3 style="color: #9b59b6;">Animes em Andamento</h3>
+        <div class="movie-grid" id="grid-animes"></div>
+    </div>
+
+    <div id="container-assistidos" class="container">
+        <h3 style="color: #46d369;">Concluídos e Avaliados</h3>
+        <div class="movie-grid" id="grid-assistidos"></div>
+    </div>
+
+    <div class="modal-overlay" id="modal-add">
+        <div class="modal">
+            <span class="close-modal" onclick="closeModal('modal-add')">&times;</span>
+            <h2>Adicionar Novo</h2>
+            
+            <div class="form-group">
+                <label>O que é?</label>
+                <select id="add-tipo" onchange="toggleCamposTipo()">
+                    <option value="filme">Filme</option>
+                    <option value="serie">Série</option>
+                    <option value="anime">Anime</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Título</label>
+                <input type="text" id="add-titulo">
+            </div>
+
+            <div class="form-group" id="grupo-duracao">
+                <label>Duração (minutos)</label>
+                <input type="number" id="add-duracao">
+            </div>
+            
+            <div class="form-group" id="grupo-episodios" style="display: none;">
+                <label>Total de Episódios</label>
+                <input type="number" id="add-episodios">
+            </div>
+
+            <div class="form-group">
+                <label style="margin-bottom: 8px; display: block;">Capa (PNG ou JPG)</label>
+                <label class="file-label" style="display: block; text-align: center; width: 100%; box-sizing: border-box;">
+                    📷 Escolher Imagem
+                    <input type="file" id="add-img" accept=".jpg, .jpeg, .png" onchange="mostrarPreview(this)">
+                </label>
+            </div>
+            
+            <div style="text-align: center; margin-bottom: 15px;">
+                <img id="preview-add" class="preview-img" style="display: none; border: 1px solid #555;">
+            </div>
+
+            <button class="btn-primary" style="width: 100%" onclick="salvarItem()">Salvar</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-details">
+        <div class="modal" style="text-align: center;">
+            <span class="close-modal" onclick="closeModal('modal-details')">&times;</span>
+            
+            <span id="det-tipo-badge" class="type-badge">FILME</span>
+            
+            <h2 id="det-titulo" style="margin-top: 10px;">Titulo</h2>
+            <img id="det-img" class="preview-img" src="">
+            <p id="det-info" style="color:#aaa; margin-top:10px;"></p>
+
+            <button id="btn-comecar" class="btn-primary" style="width: 100%; margin-top: 20px; font-size: 1.1rem; display: none;" onclick="comecarAssistir()">
+                ▶ COMEÇAR A ASSISTIR
+            </button>
+
+            <div id="area-episodios" style="display: none; margin-top: 15px;">
+                <hr style="border-color: #333;">
+                <p style="color: #ccc; font-size: 0.9rem; margin-bottom: 10px;">Marcar episódios:</p>
+                <div id="grid-episodios" class="episodes-grid"></div>
+                <p id="progresso-texto" style="color: var(--success); font-weight: bold; margin-top: 5px;"></p>
+            </div>
+
+            <div id="area-avaliacao" style="display: none;">
+                <hr style="border-color: #333; margin: 15px 0;">
+                <h4 style="color: var(--primary)">Finalizou? Dê as notas!</h4>
+                <div class="rate-grid">
+                    <div><label>Miguel</label><input type="number" id="nota-miguel" step="0.5" max="10"></div>
+                    <div><label>Edvan</label><input type="number" id="nota-edvan" step="0.5" max="10"></div>
+                    <div><label>Gustavo</label><input type="number" id="nota-gustavo" step="0.5" max="10"></div>
+                </div>
+                <button class="btn-primary" onclick="confirmarConclusao()">Concluir e Avaliar</button>
+            </div>
+
+            <div id="area-notas-show" style="display: none; margin-top: 20px;">
+                <div style="display: flex; justify-content: space-around; font-size: 0.9rem;">
+                    <div>Miguel: <b id="show-miguel" style="color:white"></b></div>
+                    <div>Edvan: <b id="show-edvan" style="color:white"></b></div>
+                    <div>Gustavo: <b id="show-gustavo" style="color:white"></b></div>
+                </div>
+                <h3 style="margin-top: 15px; color: #ffd700;">Média: <span id="show-media"></span></h3>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
